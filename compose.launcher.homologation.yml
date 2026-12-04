@@ -1,0 +1,50 @@
+# Independent project; no changes to application or administrative SSH service.
+name: dba-tools-launcher-hml
+services:
+  launcher-ssh:
+    image: ${HML_LAUNCHER_IMAGE:?Imagem local do broker construída do digest HML}
+    container_name: dba-tools-launcher-hml
+    ports:
+      - "${HML_BIND_IP:?IP interno da VM}:2222:2222"
+    env_file:
+      - ${HML_ENV_FILE:?Caminho absoluto do env HML}
+    environment:
+      CREDENTIAL_KEY_FILE: /app/private/vault/fernet.key
+    volumes:
+      - hml_vault:/app/private
+      - launcher_hostkeys:/hostkeys:ro
+    networks:
+      - dba_tools_hml
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, SYS_CHROOT]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    tmpfs:
+      - /run:mode=755
+      - /tmp:mode=1777
+    restart: unless-stopped
+    cpus: "0.50"
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, /usr/sbin/sshd, -t]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  hml_vault:
+    external: true
+    name: dba_tools_hml_vault
+  launcher_hostkeys:
+    external: true
+    name: dba_tools_hml_launcher_hostkeys
+networks:
+  dba_tools_hml:
+    external: true
+    name: dba_tools_hml

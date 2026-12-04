@@ -10,6 +10,7 @@ from app.config import settings
 from app.routes import analise, monitor, auth
 from app.connections.limits import CatalogRequestLimit
 from app.connections.routes import router as connections_api, pages as connections_pages
+from app.launcher.routes import router as launcher_api
 from app.session import listar_clientes
 from app.permissions import scoped
 from app.errors import PublicHTTPException, SafeErrors
@@ -26,6 +27,7 @@ app.include_router(analise.router)
 app.include_router(monitor.router)
 app.include_router(auth.router)
 app.include_router(connections_api)
+app.include_router(launcher_api)
 app.include_router(connections_pages)
 app.state.settings = settings
 

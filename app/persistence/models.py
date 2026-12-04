@@ -103,3 +103,25 @@ class Connection(CatalogFields, Base):
         CheckConstraint('port >= 1 AND port <= 65535', name='ck_connections_port'),
         CheckConstraint("type IN ('oracle','sqlserver','postgresql','ssh','rdp','sftp','scp')", name='ck_connections_type'),
     )
+
+
+class LauncherDevice(Base):
+    __tablename__ = 'launcher_devices'
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    public_key: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    auth_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    revoked_at: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class LauncherTicket(Base):
+    __tablename__ = 'launcher_tickets'
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    device_id: Mapped[str] = mapped_column(ForeignKey('launcher_devices.id'), index=True, nullable=False)
+    session_hash: Mapped[str] = mapped_column(ForeignKey('auth_sessions.id_hash'), nullable=False)
+    connection_id: Mapped[str] = mapped_column(ForeignKey('connections.id'), nullable=False)
+    snapshot: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(), 'postgresql'), nullable=False)
+    expires_at: Mapped[int] = mapped_column(BigInteger, index=True, nullable=False)
+    used_at: Mapped[int | None] = mapped_column(BigInteger)

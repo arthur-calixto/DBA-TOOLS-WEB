@@ -1,0 +1,14 @@
+#!/usr/local/bin/python
+import os
+import sys
+os.chdir('/app')
+sys.path.insert(0, '/app')
+from dotenv import load_dotenv
+load_dotenv('/run/launcher.env', override=True)
+if len(sys.argv) > 1 and sys.argv[1] == 'admin':
+    # Only local operator exec. SSH always invokes `serve UUID` from authorized_keys.
+    sys.argv.pop(1)
+    from app.launcher.admin import main
+else:
+    from app.launcher.ssh import main
+raise SystemExit(main())

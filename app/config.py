@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     db_pool_recycle_seconds: int = Field(default=1800, gt=0)
 
     # Módulo opt-in; nunca expõe o cofre no modo legado anônimo.
+    launcher_enabled: bool = False
     connections_enabled: bool = False
     catalog_max_request_bytes: int = Field(default=128 * 1024, gt=0)
     credential_keys: str | None = Field(default=None, repr=False)
