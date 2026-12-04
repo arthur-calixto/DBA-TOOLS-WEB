@@ -1,5 +1,8 @@
 # TER-13 — arquitetura do Launcher Windows
 
+Este documento preserva as decisões históricas da PoC. Para a integração atual
+0.2.0 por SSH dedicado e pareamento DPAPI, prevalece [launcher-hml.md](launcher-hml.md).
+
 ## Decisão da primeira entrega
 
 Python 3.12 + Tkinter usa biblioteca padrão e permite reaproveitar a experiência
@@ -133,3 +136,11 @@ Essa etapa não implementa resgate de credenciais do backend. A proposta de
 autenticação manual na integração futura foi substituída pelo requisito de senha
 automática; o canal confiável de resgate será tratado separadamente. HTTP atual
 do painel permanece inalterado.
+
+## Integração HML (TER-13)
+
+A integração atual usa serviço SSH dedicado, tickets e pareamento por usuário Windows.
+Consulte [provisionamento, atualização e homologação](launcher-hml.md).
+A proposta anterior de exigir HTTPS para o resgate foi substituída pelo canal SSH
+aprovado; HTTP do painel permanece com as limitações documentadas. Não há senha
+via HTTP no fluxo do Launcher.

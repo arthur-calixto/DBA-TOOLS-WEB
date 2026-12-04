@@ -24,10 +24,16 @@ from app.main import app  # noqa: E402
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--visual', action='store_true', help='Validação TER-11 das telas principais')
+    parser.add_argument('--launcher', action='store_true', help='Fluxo HTTP Abrir SSH com banco descartável')
     args = parser.parse_args()
     logging.disable(logging.WARNING)
-    ConnectionsTests.setUpClass()
-    fixture = ConnectionsTests('test_complete_creation_listing_reload_edit_archive_and_environment_reuse')
+    if args.launcher:
+        from test_ssh_broker import LauncherBackendTests
+        LauncherBackendTests.setUpClass()
+        fixture = LauncherBackendTests('test_http_to_ssh_complete_inspect_redeem_and_replay')
+    else:
+        ConnectionsTests.setUpClass()
+        fixture = ConnectionsTests('test_complete_creation_listing_reload_edit_archive_and_environment_reuse')
     fixture.setUp()
     settings.public_base_url = 'http://127.0.0.1:18765'
     server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=18765, log_level='error'))
@@ -42,7 +48,7 @@ def main():
         from synthetic import archive
         zip_path = Path(fixture.directory.name) / 'monitor-synthetic.zip'
         zip_path.write_bytes(archive())
-        script = 'visual.cjs' if args.visual else 'connections.cjs'
+        script = 'launcher.cjs' if args.launcher else ('visual.cjs' if args.visual else 'connections.cjs')
         subprocess.run(['node', str(ROOT / 'tests/browser' / script)], cwd=ROOT, check=True,
                        env={**os.environ, 'TER11_MONITOR_ZIP': str(zip_path)})
     finally:

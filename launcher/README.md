@@ -1,13 +1,16 @@
-# DBA-TOOLS Launcher Windows — TER-13, PoC 0.1.0
+# DBA-TOOLS Launcher Windows — TER-13, versão 0.2.0
 
-Aplicativo **local no computador Windows do DBA**, independente do FastAPI/Docker.
-Primeira entrega: abre PuTTY (SSH) e WinSCP (SFTP), configura/detecta executáveis,
-mostra diagnóstico e registra `dbatools://` para o usuário atual. Não acessa o
-backend, PostgreSQL, catálogo real ou cofre; não recebe nem armazena credenciais.
+Aplicativo **local no computador Windows do DBA**. Abre conexões SSH do catálogo
+HML com credenciais recuperadas por canal SSH dedicado e entregues ao PuTTY por
+named pipe. Pareamento persistente por usuário Windows com DPAPI, confirmação
+local do destino e revogação. Demos SSH/SFTP e laboratório sintético permanecem.
+
+Consulte [configuração de HML e pareamento](../docs/launcher-hml.md) para o fluxo
+integrado. Senhas de clientes não são persistidas no Launcher.
 
 ## Instalar e executar pelo código-fonte
 
-1. Usar Windows 10/11 x64 e Python 3.12 x64 do instalador oficial, com **Tcl/Tk**
+1. Usar Windows Server 2019 ou Windows 10/11 x64 e Python 3.12 x64 do instalador oficial, com **Tcl/Tk**
    e o Python Launcher (`py`) habilitados. Usar usuário comum, sem elevação.
 2. Obter esta revisão do repositório em um diretório local estável. Instalar PuTTY
    e WinSCP a partir dos sites oficiais. Também são aceitas versões portáteis
@@ -15,8 +18,10 @@ backend, PostgreSQL, catálogo real ou cofre; não recebe nem armazena credencia
 3. Na raiz do repositório, em PowerShell:
 
    ```powershell
-   py -3.12 -m unittest discover -s tests -p test_launcher.py -v
-   py -3.12 -m launcher.main
+   py -3.12 -m venv .venv-launcher
+   .\.venv-launcher\Scripts\python.exe -m pip install -r launcher\requirements-build.txt
+   .\.venv-launcher\Scripts\python.exe -m unittest discover -s tests -p "test_launcher*.py" -v
+   .\.venv-launcher\Scripts\python.exe -m launcher.main
    ```
 
 4. Clicar **Detectar**; conferir os caminhos ou usar **Selecionar…**. São procuradas
@@ -70,12 +75,15 @@ local. Caminhos com espaços e acentos devem ser testados no Windows real.
 
 ## Protocolo e execução
 
-Somente estes dois links exatos são aceitos:
+Os demos aceitam estes dois links exatos:
 
 - `dbatools://demo/ssh`
 - `dbatools://demo/sftp`
 
-Não há query string, fragmento, host arbitrário, ID real, senha, chave privada,
+O fluxo integrado aceita adicionalmente `dbatools://launch/<ticket>` (43 caracteres
+base64url, sem query/fragmento), resolvido somente pelo broker pareado.
+
+Nos demos não há query string, fragmento, host arbitrário, ID real, senha, chave privada,
 script, caminho de executável ou argumentos livres no link. Percent-encoding,
 variantes e argumentos extras são recusados; a entrada recebida não é reproduzida
 nas mensagens. O destino é **127.0.0.1:65022**, no próprio computador. Sem serviço
@@ -144,13 +152,24 @@ administrador a revisão exclusiva da chave acima.
 - `test-protocol.html`: teste de acionamento pelo navegador, sem backend.
 - `tests/test_launcher.py`: regressões com subprocesso/registro simulados.
 
-A arquitetura da integração futura e as limitações de autenticação estão em
-[docs/launcher-windows.md](../docs/launcher-windows.md). TER-13 permanece aberta
-até testes reais no Windows; a integração com o catálogo depende da homologação
-da TER-12. Não há alteração de API, banco, migrations, Compose ou workflows nesta PoC.
+- `pairing.py` / `integration_ui.py`: solicitação pública, perfil protegido e consentimento.
+- `transport.py`: canal SSH com identidade HML fixada no pareamento.
+- `putty_lab.py` / `windows_pipe.py`: execução e senha por IPC.
+
+O histórico da PoC está em [launcher-windows.md](../docs/launcher-windows.md).
+A arquitetura atual, migration e serviço HML estão em [launcher-hml.md](../docs/launcher-hml.md).
+TER-13 permanece aberta até homologação ponta a ponta em HML/Windows.
 
 ## Teste de senha sintética
 
 Use o botão **SSH com senha sintética…**. Consulte
 [Windows Server 2019 e matriz de laboratório](../docs/launcher-putty-lab.md).
-Não há integração de credenciais com o painel nesta etapa.
+O botão de laboratório é separado do fluxo integrado e utiliza apenas dados sintéticos.
+
+## Integração HML (TER-13)
+
+A integração atual usa serviço SSH dedicado, tickets e pareamento por usuário Windows.
+Consulte [provisionamento, atualização e homologação](../docs/launcher-hml.md).
+A proposta anterior de exigir HTTPS para o resgate foi substituída pelo canal SSH
+aprovado; HTTP do painel permanece com as limitações documentadas. Não há senha
+via HTTP no fluxo do Launcher.

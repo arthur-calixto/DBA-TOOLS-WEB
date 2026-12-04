@@ -72,6 +72,54 @@
             );
         return result;
     }
+    async function openSSH(connection) {
+        const result = await api('/launcher/devices');
+        if (!result.items.length) throw new Error('Pareie seu Launcher com HML antes de abrir SSH.');
+        if (document.getElementById('launcher-dialog')) return;
+        const dialog = element('dialog');
+        dialog.id = 'launcher-dialog';
+        dialog.setAttribute('aria-labelledby', 'launcher-dialog-title');
+        const title = element('h2', 'Abrir SSH — ' + connection.name);
+        title.id = 'launcher-dialog-title';
+        const label = element('label', 'Dispositivo deste usuário Windows');
+        const select = element('select');
+        for (const device of result.items) {
+            const option = element('option', device.name);
+            option.value = device.id;
+            select.append(option);
+        }
+        label.append(select);
+        const error = element('p');
+        error.className = 'erro';
+        error.setAttribute('role', 'alert');
+        const open = button('Abrir no Launcher', async () => {
+            open.disabled = true;
+            try {
+                const data = await api('/launcher/tickets', 'POST', {
+                    device_id: select.value, connection_id: connection.id
+                });
+                if (!/^dbatools:\/\/launch\/[A-Za-z0-9_-]{43}$/.test(data.uri))
+                    throw new Error('Solicitação inválida.');
+                window.location.href = data.uri;
+                status('Solicitação enviada ao Launcher. Confirme o destino na janela local.');
+                dialog.close();
+            } catch (err) {
+                error.textContent = err.message || 'Não foi possível abrir SSH.';
+            } finally { open.disabled = false; }
+        });
+        const actions = element('div');
+        actions.className = 'catalog-toolbar';
+        actions.append(open, button('Cancelar', () => dialog.close()));
+        const fields = element('div');
+        fields.className = 'catalog-filters';
+        fields.append(label);
+        dialog.append(title, fields, error, actions);
+        dialog.addEventListener('close', () => dialog.remove());
+        document.body.append(dialog);
+        dialog.showModal();
+        select.focus();
+    }
+
     async function all(path) {
         let items = [],
             next = 0;
@@ -263,6 +311,9 @@
                     archive('/connections', c, () => rows())
                 )
             );
+            if (c.type === 'ssh' && document.body.dataset.launcherEnabled === 'true') {
+                actions.prepend(button('Abrir SSH', () => openSSH(c)));
+            }
             tr.append(actions);
             tbody.append(tr);
         }

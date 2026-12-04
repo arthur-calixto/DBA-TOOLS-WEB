@@ -1,2 +1,2 @@
-"""DBA-TOOLS Launcher Windows: PoC local, independente do backend."""
-__version__ = '0.1.0'
+"""DBA-TOOLS Launcher Windows: integração HML por SSH e demos locais."""
+__version__ = '0.2.0'

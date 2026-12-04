@@ -110,6 +110,7 @@ class LauncherPasswordTests(unittest.TestCase):
         with patch('launcher.putty_lab.os', SimpleNamespace(name='nt')), \
              patch('launcher.putty_lab.validate_executable', return_value='/tmp/putty.exe'), \
              patch('launcher.putty_lab.check_version'), \
+             patch('launcher.putty_lab.check_putty_defaults'), \
              patch('launcher.windows_pipe.PasswordPipe', return_value=manager), \
              patch('launcher.putty_lab.subprocess.Popen', return_value=process) as popen:
             with self.assertRaises(LauncherError):

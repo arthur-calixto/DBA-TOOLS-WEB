@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ambientes e conexões — DBA-TOOLS-WEB</title><link rel="stylesheet" href="/static/styles.css"><script src="/static/navigation.js" defer></script><script src="/static/connections.js" defer></script></head>
-<body>{% set active_page = "connections" %}{% include "_header.html" %}
+<body data-launcher-enabled="{{ 'true' if settings.launcher_enabled else 'false' }}">{% set active_page = "connections" %}{% include "_header.html" %}
 <main id="main-content" tabindex="-1" class="page catalog-page">
 <div class="eyebrow">Workspace compartilhado</div><h1>Ambientes e conexões<span class="hero-accent">.</span></h1>
 <p class="meta">Selecione um cliente para visualizar todas as suas conexões. Os diagnósticos existentes continuam disponíveis em Análise de Ambiente.</p>

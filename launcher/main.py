@@ -22,7 +22,7 @@ def main(argv=None):
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title(f'DBA-TOOLS Launcher {__version__} — PoC')
+    root.title(f'DBA-TOOLS Launcher {__version__} — HML')
     root.geometry('780x540')
     root.minsize(650, 480)
     root.configure(background='#F3F6F8')
@@ -80,7 +80,7 @@ def main(argv=None):
         status.set('Caminhos salvos para este usuário. Nenhuma credencial é armazenada.')
 
     def diagnostic():
-        lines = [f'Launcher {__version__} · Windows', 'Somente testes locais; integração com backend ainda não habilitada.']
+        lines = [f'Launcher {__version__} · Windows', 'Integração HML por SSH: configure Parear com HML. Demos locais continuam disponíveis.']
         for kind, value in paths.items():
             try:
                 validate_executable(kind, value.get())
@@ -116,6 +116,12 @@ def main(argv=None):
 
     ttk.Button(tests, text='SSH com senha sintética…', command=lambda: guarded(laboratory)).pack(side='left')
 
+    def configure_pairing():
+        from launcher.integration_ui import pairing_dialog
+        pairing_dialog(root)
+
+    ttk.Button(toolbar, text='Parear com HML', command=lambda: guarded(configure_pairing)).pack(side='left', padx=(0,8))
+
     def registration(remove=False):
         command = protocol.current_command()
         action = 'Remover' if remove else 'Registrar'
@@ -128,7 +134,7 @@ def main(argv=None):
     ttk.Button(protocols, text='Registrar dbatools://', command=lambda: guarded(registration)).pack(side='left', padx=(0,8))
     ttk.Button(protocols, text='Remover registro', command=lambda: guarded(lambda: registration(True))).pack(side='left')
     ttk.Label(frame, textvariable=status, wraplength=700).grid(row=7, column=0, columnspan=3, sticky='ew', pady=16)
-    ttk.Label(frame, text='PoC local: navegador aceita somente demos; senha sintética apenas no formulário de laboratório.', wraplength=700).grid(row=8, column=0, columnspan=3, sticky='ew')
+    ttk.Label(frame, text='HML: credenciais pelo canal SSH. Confirme o destino no Launcher e a identidade do servidor no PuTTY.', wraplength=700).grid(row=8, column=0, columnspan=3, sticky='ew')
     frame.bind('<Configure>', lambda event: [child.configure(wraplength=max(300, event.width-40))
         for child in frame.winfo_children() if isinstance(child, ttk.Label) and str(child.cget('wraplength')) not in ('0', '')])
 
@@ -142,12 +148,23 @@ def main(argv=None):
         try:
             if len(args) != 1:
                 raise LauncherError('Argumentos inválidos. Abra o aplicativo sem argumentos para configurar.')
-            kind = parse_uri(args[0])
+            integration = args[0].startswith('dbatools://launch/')
+            if integration:
+                from launcher.transport import parse_ticket
+                parse_ticket(args[0])
+            else:
+                kind = parse_uri(args[0])
         except LauncherError as error:
             messagebox.showerror('Link recusado', str(error), parent=root)
             root.destroy()
             return 2
-        root.after(200, lambda: guarded(lambda: test(kind)))
+        if integration:
+            def open_integrated():
+                from launcher.integration_ui import open_ticket
+                open_ticket(root, args[0], paths['ssh'].get(), status)
+            root.after(200, lambda: guarded(open_integrated))
+        else:
+            root.after(200, lambda: guarded(lambda: test(kind)))
     root.mainloop()
     return 0
 
